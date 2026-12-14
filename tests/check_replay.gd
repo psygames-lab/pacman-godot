@@ -35,6 +35,7 @@ func run() -> void:
 	var viewer = preload("res://replay/viewer.tscn").instantiate()
 	root.add_child(viewer)
 	check(viewer.open_recording(path) == "", "read session")
+	check(viewer.get_node("Simulation").disabled, "legacy logs do not offer simulation")
 	check(viewer.data.last_frame[1] == -1, "no invented trajectory before first sample")
 	viewer.step_record(1)
 	check(viewer.index == 2 and viewer.data.nearest_threat(viewer.data.rows[2].payload) == [0, 0.5], "tunnel distance excludes frightened ghost")

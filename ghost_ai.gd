@@ -18,7 +18,7 @@ static func chase_target(kind: int, tile: Vector2i, player: Vector2i, facing: Ve
 				return CORNERS[Kind.CLYDE]
 	return player
 
-static func turn(maze: Maze, tile: Vector2i, facing: Vector2i, target: Vector2i, frightened: bool) -> Vector2i:
+static func turn(maze: Maze, tile: Vector2i, facing: Vector2i, target: Vector2i, frightened: bool, rng: RandomNumberGenerator = null) -> Vector2i:
 	var choices: Array[Vector2i] = []
 	for direction: Vector2i in Maze.ORDER:
 		if direction == -facing or not maze.walkable(Maze.next(tile, direction)):
@@ -29,7 +29,7 @@ static func turn(maze: Maze, tile: Vector2i, facing: Vector2i, target: Vector2i,
 	if choices.is_empty():
 		return -facing
 	if frightened:
-		return choices.pick_random()
+		return choices[rng.randi_range(0, choices.size() - 1)] if rng != null else choices.pick_random()
 	var best := choices[0]
 	for direction in choices:
 		if (tile + direction).distance_squared_to(target) < (tile + best).distance_squared_to(target):

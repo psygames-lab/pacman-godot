@@ -1,4 +1,6 @@
 .godot/
+__pycache__/
 *.tmp
 /output/*
 !/output/.gdignore
+/builds/

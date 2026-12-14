@@ -1,6 +1,6 @@
 {
   "catalog_id": "pacman.default",
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.2.0",
   "game_name": "pacman",
   "raw_schema_version": "0.2.0",
   "hed_schema_version": "8.3.0",
@@ -18,6 +18,12 @@
     },
     "score": {
       "Description": "Score at the game event."
+    },
+    "block_number": {
+      "Description": "One-based block at this boundary. Breaks refer to the preceding block."
+    },
+    "pulse_code": {
+      "Description": "Software sync pulse code. Check Bridge and receiver logs for delivery."
     }
   },
   "events": [
@@ -420,6 +426,76 @@
       }
     },
     {
+      "id": "block_start",
+      "match": {
+        "event_type": "block",
+        "event_tag": "block_start"
+      },
+      "hed": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-block-start)",
+      "columns": {
+        "duration": 0,
+        "block_number": {
+          "path": "payload.block"
+        }
+      }
+    },
+    {
+      "id": "block_end",
+      "match": {
+        "event_type": "block",
+        "event_tag": "block_end"
+      },
+      "hed": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-block-end)",
+      "columns": {
+        "duration": 0,
+        "block_number": {
+          "path": "payload.block"
+        }
+      }
+    },
+    {
+      "id": "break_start",
+      "match": {
+        "event_type": "block",
+        "event_tag": "break_start"
+      },
+      "hed": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-break-start)",
+      "columns": {
+        "duration": 0,
+        "block_number": {
+          "path": "payload.after_block"
+        }
+      }
+    },
+    {
+      "id": "break_end",
+      "match": {
+        "event_type": "block",
+        "event_tag": "break_end"
+      },
+      "hed": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-break-end)",
+      "columns": {
+        "duration": 0,
+        "block_number": {
+          "path": "payload.after_block"
+        }
+      }
+    },
+    {
+      "id": "sync_pulse",
+      "match": {
+        "event_type": "media",
+        "event_tag": "sync_pulse"
+      },
+      "hed": "Agent-action, (Controller-agent, Label/PacMan-sync-pulse)",
+      "columns": {
+        "duration": 0,
+        "pulse_code": {
+          "path": "payload.code"
+        }
+      }
+    },
+    {
       "id": "session_start",
       "match": {
         "event_type": "session",
@@ -434,6 +510,22 @@
         "event_tag": "session_end"
       },
       "exclude": "Session bookkeeping is retained in the raw recording."
+    },
+    {
+      "id": "input_raw",
+      "match": {
+        "event_type": "input",
+        "event_tag": "input_raw"
+      },
+      "exclude": "Physical controls drive the replay overlay. Gameplay observations are exported separately."
+    },
+    {
+      "id": "input_step",
+      "match": {
+        "event_type": "input",
+        "event_tag": "input_step"
+      },
+      "exclude": "Ordered simulation inputs are retained in raw JSONL."
     },
     {
       "id": "frame_sample",

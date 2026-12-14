@@ -13,6 +13,12 @@
   "score": {
     "Description": "Score at the game event."
   },
+  "block_number": {
+    "Description": "One-based block at this boundary. Breaks refer to the preceding block."
+  },
+  "pulse_code": {
+    "Description": "Software sync pulse code. Check Bridge and receiver logs for delivery."
+  },
   "event_kind": {
     "Description": "Stable event ID from the event catalog.",
     "HED": {
@@ -29,7 +35,12 @@
       "task_reward": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-task-reward)",
       "level_clear": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-level-clear)",
       "game_over": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-game-over)",
-      "focus_lost": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-focus-lost)"
+      "focus_lost": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-focus-lost)",
+      "block_start": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-block-start)",
+      "block_end": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-block-end)",
+      "break_start": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-break-start)",
+      "break_end": "Agent-action, Task-activity, (Controller-agent, Label/PacMan-break-end)",
+      "sync_pulse": "Agent-action, (Controller-agent, Label/PacMan-sync-pulse)"
     }
   },
   "marker_code": {

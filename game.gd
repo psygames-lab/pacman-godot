@@ -55,6 +55,12 @@ var freeze_left := 0.0
 var double_left := 0.0
 var player: Actor
 var recorder: Recorder
+var run_rng := RandomNumberGenerator.new()
+var run_tick := 0
+var pending_inputs := []
+var changing_session := false
+var preparing := false
+var closing := false
 var ghosts: Array[Actor] = []
 var dots: Dictionary
 var home_distance := {}
@@ -82,6 +88,8 @@ var font := SystemFont.new()
 var bold := SystemFont.new()
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
+	get_window().close_requested.connect(close_game)
 	font.font_names = PackedStringArray(["Segoe UI", "Microsoft YaHei", "Noto Sans CJK SC"])
 	bold.font_names = font.font_names
 	bold.font_weight = 720
@@ -96,22 +104,37 @@ func _ready() -> void:
 	$Setup.theme = Theme.new()
 	$Setup.theme.default_font = font
 	var args := OS.get_cmdline_user_args()
+	if "--check-video" in args:
+		await $Setup.check_video_environment()
+		return
 	var participant := ""
 	for arg in args:
 		if arg.begins_with("--participant="):
 			participant = arg.trim_prefix("--participant=")
-	$Setup/Location.text = "数据保存至 " + ProjectSettings.globalize_path(Recorder.output_directory())
-	$Setup/Record.pressed.connect(func(): begin_recording($Setup/Participant.text))
-	$Setup/Participant.text_submitted.connect(begin_recording)
-	$Setup/Practice.pressed.connect(new_game)
-	$Setup/Replay.pressed.connect(func():
-		$ReplayFile.current_dir = Recorder.output_directory()
+	$Setup/Participant.text = participant
+	$Setup/Apply.pressed.connect(prepare_study)
+	sound.enabled = $Arcade.sound_on
+	$Arcade.play.connect(new_game)
+	$Arcade.study_tools.connect(open_study_tools)
+	$Arcade.quit_game.connect(close_game)
+	$Arcade.sound_changed.connect(func(enabled): sound.enabled = enabled)
+	$Setup/Tools/Replay.pressed.connect(func(): open_replay($Setup.replay_path))
+	$Setup/Tools/Browse.pressed.connect(func():
+		$ReplayFile.current_dir = $Setup.output_folder
 		$ReplayFile.popup_centered_ratio(0.8))
 	$ReplayFile.file_selected.connect(open_replay)
 	if "--psygodot" in args or not participant.is_empty():
 		begin_recording(participant)
-	else:
-		$Setup/Participant.grab_focus()
+
+func open_study_tools(selected := "", message := "") -> void:
+	$Arcade.notice = ""
+	$Arcade.hide()
+	$Setup.refresh_recordings(Recorder.output_directory(), selected, message)
+	$Setup.show()
+	$Setup.show_page(0)
+	if message != "":
+		$Setup/Hint.text = message
+	$Setup/Participant.grab_focus()
 
 func open_replay(path: String) -> void:
 	var viewer := preload("res://replay/viewer.tscn").instantiate()
@@ -123,22 +146,83 @@ func open_replay(path: String) -> void:
 		$Setup/Location.text = problem
 		return
 	$Setup.hide()
-	viewer.closed.connect(func(): $Setup.show(); $Setup/Replay.grab_focus())
+	viewer.closed.connect(func(): $Setup.show(); $Setup/Tools/Replay.grab_focus())
 
+func prepare_study() -> void:
+	if not await $Setup.apply_settings():
+		return
+	$Arcade.capture_label = $Setup.applied.label
+	$Setup.hide()
+	$Arcade.open("main")
+
+# Explicit unattended launches follow the same validation and start path as Play.
 func begin_recording(label_text: String) -> void:
-	if recorder == null:
-		recorder = Recorder.new()
-		add_child(recorder)
-	recorder.participant_label = label_text.strip_edges()
-	new_game()
+	if changing_session or closing or player != null:
+		return
+	open_study_tools()
+	$Setup/Participant.text = label_text
+	$Setup.last_subject = label_text.strip_edges()
+	$Setup/Logging.button_pressed = true
+	await prepare_study()
+	if not $Setup.visible:
+		await new_game()
+
+func _on_interrupted(reason: String) -> void:
+	# Startup failures return through begin(). A mid-game failure must stop play.
+	if not changing_session:
+		_return_to_menu("Interrupted · " + reason, true)
+
+func _return_to_menu(message: String, failed := false) -> void:
+	player = null
+	board.hide()
+	clear_movement_input()
+	sound.stop()
+	sound.pellet_voice.stop()
+	if recorder != null:
+		var raw := recorder.get_raw_events_path()
+		recorder.shutdown()
+		recorder.queue_free()
+		recorder = null
+		if not failed:
+			$Arcade.notice = message
+			$Arcade.open("main")
+		else:
+			open_study_tools(raw, message)
+	else:
+		$Arcade.open("main")
+	queue_redraw()
+
+func finish_run(reason: String) -> void:
+	changing_session = true
+	var message := ""
+	if recorder != null and recorder.session_active:
+		await recorder.finish(reason)
+		if recorder.capture_error:
+			message = "Incomplete · " + recorder.capture_error
+	var failed := recorder != null and not recorder.capture_error.is_empty()
+	if recorder != null and not failed:
+		message = recorder.saved_message
+	if reason == "completed" or failed:
+		_return_to_menu(message, failed)
+	changing_session = false
+
+func close_game() -> void:
+	if closing:
+		return
+	closing = true
+	if preparing:
+		recorder.cancel_lab_start()
+	while changing_session:
+		await get_tree().process_frame
+	await finish_run("window_closed")
+	get_tree().quit()
 
 func observe(tag: String, details: Dictionary = {}) -> void:
-	if recorder == null or not recorder.session_active:
+	if changing_session or recorder == null or not recorder.session_active:
 		return
-	var timestamp := Time.get_ticks_usec()
 	details.merge({"level": level, "lives": lives, "score": score,
 		"tile_x": player.tile.x, "tile_y": player.tile.y})
-	recorder.observe(tag, details, timestamp)
+	recorder.observe(tag, details)
 
 func capture_state() -> Dictionary:
 	var positions := []
@@ -149,8 +233,8 @@ func capture_state() -> Dictionary:
 	return {"x": pos.x, "y": pos.y, "ghosts": positions, "level": level,
 		"phase": phase, "paused": paused, "power_left": power_left, "score": score,
 		"lives": lives, "dx": player.direction.x, "dy": player.direction.y,
-		"held_keys": held_keys.duplicate(), "tick": Engine.get_physics_frames(),
-		"life_index": life_index, "heading_changed": heading_change_tick == Engine.get_physics_frames(),
+		"held_keys": held_keys.duplicate(), "tick": run_tick,
+		"life_index": life_index, "heading_changed": heading_change_tick == run_tick,
 		"wave": wave, "freeze_left": freeze_left, "double_left": double_left}
 
 func load_level() -> void:
@@ -187,20 +271,71 @@ func load_level() -> void:
 func center_layout() -> void:
 	position = (get_viewport_rect().size - Vector2(584, 700)) * 0.5
 
-func new_game() -> void:
-	if recorder != null and not recorder.begin(self):
-		$Setup.show()
-		$Setup/Location.text = "无法开始记录，请检查目录：" + ProjectSettings.globalize_path(Recorder.output_directory())
-		recorder.queue_free()
-		recorder = null
-		return
-	$Setup.hide()
-	board.show()
+func _reset_run(seed_value: int) -> void:
+	run_rng.seed = seed_value
+	run_tick = 0
+	pending_inputs.clear()
 	score = 0
 	life_index = 0
 	lives = 3
 	level = 1
 	load_level()
+
+# Called on a fresh instance outside the scene tree. No menu, devices or live recorder.
+func simulate_recording(playback) -> String:
+	add_child(board)
+	add_child(sound)
+	sound.add_child(sound.pellet_voice)
+	sound.enabled = false
+	return playback.simulate(_reset_replay, _step_replay)
+
+func _reset_replay(profile: Dictionary, build: String) -> Variant:
+	if build != Recorder.REPLAY_BUILD or profile.state_schema != "pacman/2" or profile.input_map != "pacman/1":
+		return null
+	if not profile.initial_state is Dictionary or profile.initial_state.get("level") != 1 or typeof(profile.seed) not in [TYPE_INT, TYPE_FLOAT]:
+		return null
+	_reset_run(int(profile.seed))
+	return capture_state()
+
+func _step_replay(actions: Array, delta: float, tick: int) -> Variant:
+	for action in actions:
+		if not action is Dictionary:
+			return null
+		if action.get("focus_lost") == true:
+			clear_movement_input()
+		elif typeof(action.get("key")) in [TYPE_INT, TYPE_FLOAT] and action.get("pressed") is bool:
+			_apply_key(int(action.key) as Key, action.pressed)
+		else:
+			return null
+	run_tick = tick
+	_advance_game(delta)
+	return capture_state()
+
+func new_game() -> void:
+	if changing_session:
+		return
+	changing_session = true
+	$Setup.hide()
+	$Arcade.hide()
+	board.show()
+	_reset_run(randi())
+	$Arcade.notice = ""
+	if $Setup.applied.get("enabled", false) and recorder == null:
+		recorder = Recorder.new()
+		add_child(recorder)
+		recorder.interrupted.connect(_on_interrupted)
+	if recorder != null:
+		preparing = true
+		var started := await recorder.begin(self, $Setup.applied)
+		preparing = false
+		if not started:
+			_return_to_menu(recorder.start_error(), true)
+			changing_session = false
+			return
+	changing_session = false
+	# The first reset happens while input is locked and before the recorder is ready.
+	observe("round_ready")
+	queue_redraw()
 
 func reset_round() -> void:
 	life_index += 1
@@ -229,6 +364,8 @@ func reset_round() -> void:
 func on_focus_lost() -> void:
 	if player != null:
 		observe("focus_lost")
+		if recorder != null and recorder.session_active and not changing_session:
+			pending_inputs.append({"focus_lost": true})
 	clear_movement_input()
 
 func clear_movement_input() -> void:
@@ -236,18 +373,34 @@ func clear_movement_input() -> void:
 	turn_request = Vector2i.ZERO
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if player == null or $Setup.visible or not event is InputEventKey or event.echo:
+	if not event is InputEventKey or event.echo:
+		return
+	if preparing and event.pressed and event.keycode in [KEY_F2, KEY_ESCAPE]:
+		recorder.cancel_lab_start()
+		return
+	if changing_session or player == null or $Setup.visible:
 		return
 	var key: Key = event.keycode
-	if not event.pressed:
+	if event.pressed and key == KEY_F2:
+		finish_run("completed")
+		return
+	if event.pressed and key in [KEY_ENTER, KEY_SPACE] and phase == Phase.OVER:
+		new_game()
+		return
+	if not DIRECTIONS.has(key) and key not in [KEY_P, KEY_ESCAPE, KEY_SPACE, KEY_ENTER]:
+		return
+	if recorder != null and recorder.session_active:
+		recorder.record_input("keyboard:0", OS.get_keycode_string(key), float(event.pressed))
+		pending_inputs.append({"key": key, "pressed": event.pressed})
+	_apply_key(key, event.pressed)
+
+func _apply_key(key: Key, pressed: bool) -> void:
+	if not pressed:
 		if held_keys.has(key):
 			observe("direction_key", {"key": OS.get_keycode_string(key), "pressed": false})
 		held_keys.erase(key)
 		if held_keys.is_empty():
 			turn_request = Vector2i.ZERO
-		return
-	if key in [KEY_ENTER, KEY_SPACE] and phase == Phase.OVER:
-		new_game()
 		return
 	if key in [KEY_P, KEY_ESCAPE, KEY_SPACE] and phase == Phase.PLAY:
 		paused = not paused
@@ -266,7 +419,24 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		turn_time = TURN_BUFFER_TIME
 
 func _physics_process(delta: float) -> void:
-	if player == null or paused:
+	if preparing:
+		queue_redraw()
+		return
+	if changing_session or player == null or phase == Phase.OVER:
+		return
+	run_tick += 1
+	_advance_game(delta)
+	if recorder != null and recorder.session_active:
+		recorder.record_step(run_tick, pending_inputs, capture_state())
+		pending_inputs.clear()
+	if phase == Phase.OVER:
+		if recorder != null:
+			await finish_run("game_over")
+		else:
+			$Arcade.post_score(score)
+
+func _advance_game(delta: float) -> void:
+	if paused:
 		return
 	clock += delta
 	phase_time += delta
@@ -276,8 +446,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			phase = Phase.OVER
 			observe("game_over")
-			if recorder != null:
-				recorder.end_session("game_over")
 	elif phase == Phase.CLEAR and phase_time >= 1.3:
 		level += 1
 		load_level()
@@ -290,7 +458,7 @@ func _physics_process(delta: float) -> void:
 		var facing_before := player.direction
 		advance(player, -1, speed * delta)
 		if player.direction != facing_before:
-			heading_change_tick = Engine.get_physics_frames()
+			heading_change_tick = run_tick
 		turn_time -= delta
 		if turn_time <= 0:
 			turn_request = Vector2i.ZERO
@@ -427,7 +595,7 @@ func ghost_step(ghost: Actor, kind: int) -> Vector2i:
 	var target: Vector2i = AI.CORNERS[kind]
 	if wave % 2 == 1:
 		target = AI.chase_target(kind, ghost.tile, player.tile, player.direction, ghosts[0].tile)
-	return AI.turn(maze, ghost.tile, ghost.direction, target, ghost.scared)
+	return AI.turn(maze, ghost.tile, ghost.direction, target, ghost.scared, run_rng)
 
 func eat_dot() -> void:
 	if items.erase(player.tile):
@@ -543,7 +711,12 @@ func item_icon(at: Vector2) -> void:
 func _draw() -> void:
 	if player == null:
 		return
-	label(Vector2(12, 34), "得分", 19, MUTED)
+	if not changing_session and recorder != null and recorder.session_active:
+		label(Vector2(12, 34), "REC" if recorder.equipment.get("record", false) else "LOG", 18, Color("#ff6998"), true)
+	elif recorder == null and $Arcade.active != "":
+		label(Vector2(12, 34), $Arcade.active, 18, Color("#54f5ff"), true)
+	else:
+		label(Vector2(12, 34), "得分", 19, MUTED)
 	label(Vector2(65, 35), "%06d" % score, 30, INK, true)
 	label(Vector2(242, 34), "生命", 19, MUTED)
 	for i in mini(lives, 4):
@@ -574,7 +747,9 @@ func _draw() -> void:
 		openness = lerpf(0.3, PI - 0.01, minf(1.0, phase_time))
 	pac_icon(ORIGIN + player.point() * Board.CELL, 12, Vector2(player.direction).angle(), openness)
 	var status := ""
-	if paused:
+	if preparing:
+		status = recorder.start_status()
+	elif paused:
 		status = "已暂停"
 	elif phase == Phase.READY:
 		status = "READY!" if stage < 0 else Stages.TITLES[stage]
@@ -587,9 +762,9 @@ func _draw() -> void:
 		var width := bold.get_string_size(status, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 		draw_rect(Rect2(center - Vector2(width/2 + 6, 11), Vector2(width + 12, 22)), Color("#090b12"))
 		label(center + Vector2(-width / 2, 7), status, 18, GOLD, true)
-	var hint := "按住方向键 / WASD 移动，松开即停     ·     空格暂停"
+	var hint := "方向键 / WASD 移动    ·    空格暂停    ·    F2 结束并返回"
 	if phase == Phase.READY:
-		hint = "按住方向键 / WASD 开始移动，松开即停"
+		hint = "按住方向键 / WASD 开始移动，松开即停    ·    F2 返回"
 	if stage >= 0:
 		if not items.is_empty():
 			hint = "%s %d/%d  ·  集齐获得%s" % [Stages.ITEMS[stage], item_total - items.size(), item_total, Stages.REWARDS[stage]]
@@ -602,7 +777,9 @@ func _draw() -> void:
 		else:
 			hint = "任务已完成  ·  %s" % Stages.REWARDS[stage]
 	if paused:
-		hint = "按空格或 P  继续游戏"
+		hint = "按空格或 P  继续游戏    ·    F2 结束并返回"
 	elif phase == Phase.OVER:
-		hint = "按回车或空格重新开局"
+		hint = "按回车或空格重新开局    ·    F2 返回"
+	if preparing:
+		hint = "F2 / Esc   ·   Cancel and return to Study Tools"
 	draw_string(font, Vector2(12, 691), hint, HORIZONTAL_ALIGNMENT_CENTER, 560, 16, MUTED)

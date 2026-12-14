@@ -1,8 +1,8 @@
 {
   "catalog_id": "pacman.default",
-  "catalog_version": "1.0.0",
+  "catalog_version": "1.2.0",
   "game_name": "pacman",
-  "mapping_version": "1.0.0",
+  "mapping_version": "1.2.0",
   "raw_schema_version": "0.2.0",
   "hed_schema_version": "8.3.0",
   "sidecar": "events.json",
@@ -393,6 +393,71 @@
     },
     {
       "match": {
+        "event_type": "block",
+        "event_tag": "block_start"
+      },
+      "columns": {
+        "event_kind": "block_start",
+        "duration": 0,
+        "block_number": {
+          "path": "payload.block"
+        }
+      }
+    },
+    {
+      "match": {
+        "event_type": "block",
+        "event_tag": "block_end"
+      },
+      "columns": {
+        "event_kind": "block_end",
+        "duration": 0,
+        "block_number": {
+          "path": "payload.block"
+        }
+      }
+    },
+    {
+      "match": {
+        "event_type": "block",
+        "event_tag": "break_start"
+      },
+      "columns": {
+        "event_kind": "break_start",
+        "duration": 0,
+        "block_number": {
+          "path": "payload.after_block"
+        }
+      }
+    },
+    {
+      "match": {
+        "event_type": "block",
+        "event_tag": "break_end"
+      },
+      "columns": {
+        "event_kind": "break_end",
+        "duration": 0,
+        "block_number": {
+          "path": "payload.after_block"
+        }
+      }
+    },
+    {
+      "match": {
+        "event_type": "media",
+        "event_tag": "sync_pulse"
+      },
+      "columns": {
+        "event_kind": "sync_pulse",
+        "duration": 0,
+        "pulse_code": {
+          "path": "payload.code"
+        }
+      }
+    },
+    {
+      "match": {
         "event_type": "session",
         "event_tag": "session_start"
       },
@@ -404,6 +469,20 @@
         "event_tag": "session_end"
       },
       "exclude": "Session bookkeeping is retained in the raw recording."
+    },
+    {
+      "match": {
+        "event_type": "input",
+        "event_tag": "input_raw"
+      },
+      "exclude": "Physical controls drive the replay overlay. Gameplay observations are exported separately."
+    },
+    {
+      "match": {
+        "event_type": "input",
+        "event_tag": "input_step"
+      },
+      "exclude": "Ordered simulation inputs are retained in raw JSONL."
     },
     {
       "match": {

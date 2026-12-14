@@ -1,39 +1,28 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://d2wntltnyx08x"]
 
-[ext_resource type="Script" path="res://game.gd" id="1"]
+[ext_resource type="Script" uid="uid://c4cy2jxi3bq10" path="res://game.gd" id="1"]
+[ext_resource type="Script" uid="uid://6aipatvnekl5" path="res://telemetry/setup.gd" id="2"]
+[ext_resource type="Script" uid="uid://buhvrfbyga5vc" path="res://arcade_menu.gd" id="3"]
+[ext_resource type="PackedScene" path="res://addons/psygodot/study_panel.tscn" id="4"]
 
-[node name="PacMan" type="Node2D"]
+[node name="PacMan" type="Node2D" unique_id=1018594101]
 script = ExtResource("1")
 
-[node name="Setup" type="VBoxContainer" parent="."]
-offset_left = 52.0
-offset_top = 225.0
-offset_right = 532.0
-theme_override_constants/separation = 12
+[node name="Arcade" type="Control" parent="." unique_id=1424430835]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 584.0
+offset_bottom = 700.0
+script = ExtResource("3")
 
-[node name="Title" type="Label" parent="Setup"]
-theme_override_font_sizes/font_size = 30
-text = "吃豆人 · 被试登记"
+[node name="Setup" parent="." unique_id=2066588241 instance=ExtResource("4")]
+visible = false
+offset_left = 62.0
+offset_right = 522.0
+script = ExtResource("2")
 
-[node name="Participant" type="LineEdit" parent="Setup"]
-placeholder_text = "被试编号，例如 P001（留空为匿名）"
-max_length = 64
-
-[node name="Record" type="Button" parent="Setup"]
-text = "开始记录"
-
-[node name="Practice" type="Button" parent="Setup"]
-text = "仅试玩（不记录）"
-
-[node name="Location" type="Label" parent="Setup"]
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 14
-
-[node name="Replay" type="Button" parent="Setup"]
-text = "回放与标注"
-
-[node name="ReplayFile" type="FileDialog" parent="."]
-title = "选择吃豆人原始记录"
+[node name="ReplayFile" type="FileDialog" parent="." unique_id=706140588]
+title = "Open a File"
 file_mode = 0
 access = 2
-filters = PackedStringArray("*_raw_events.jsonl ; 游戏会话")
+filters = PackedStringArray("*_raw_events.jsonl ; Session events")

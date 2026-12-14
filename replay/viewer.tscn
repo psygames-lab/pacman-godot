@@ -13,16 +13,49 @@ offset_right = 574.0
 offset_bottom = 31.0
 horizontal_alignment = 1
 
+[node name="Simulation" type="CheckButton" parent="."]
+offset_left = 306.0
+offset_top = 38.0
+offset_right = 574.0
+offset_bottom = 76.0
+text = "Simulate input"
+
+[node name="Result" type="Label" parent="."]
+offset_left = 312.0
+offset_top = 84.0
+offset_right = 574.0
+offset_bottom = 144.0
+theme_override_colors/font_color = Color(0.65, 0.77, 0.94, 1)
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 2
+
+[node name="Status" type="Label" parent="."]
+offset_left = 312.0
+offset_top = 151.0
+offset_right = 574.0
+offset_bottom = 223.0
+autowrap_mode = 3
+
+[node name="Observation" type="Label" parent="."]
+offset_left = 312.0
+offset_top = 238.0
+offset_right = 574.0
+offset_bottom = 330.0
+theme_override_font_sizes/font_size = 14
+autowrap_mode = 3
+
+[node name="Devices" type="ScrollContainer" parent="."]
+offset_left = 12.0
+offset_top = 336.0
+offset_right = 584.0
+offset_bottom = 518.0
+horizontal_scroll_mode = 0
+
 [node name="Controls" type="VBoxContainer" parent="."]
 offset_left = 12.0
 offset_right = 572.0
-offset_top = 461.0
+offset_top = 523.0
 theme_override_constants/separation = 5
-
-[node name="Status" type="Label" parent="Controls"]
-
-[node name="Observation" type="Label" parent="Controls"]
-theme_override_font_sizes/font_size = 14
 
 [node name="Timeline" type="HSlider" parent="Controls"]
 step = 1.0

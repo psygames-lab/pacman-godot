@@ -1,6 +1,7 @@
 extends AudioStreamPlayer
 
 const SAMPLE_RATE := 44100
+var enabled := true
 var clips := {}
 var pellet_voice := AudioStreamPlayer.new()
 
@@ -45,6 +46,8 @@ func chip_sound(notes: Array, brightness: float) -> AudioStreamWAV:
 	return clip
 
 func cue(key: String) -> void:
+	if not enabled:
+		return
 	var voice := pellet_voice if key in ["dot", "dot2"] else self
 	voice.stream = clips[key]
 	voice.play()

@@ -4,16 +4,16 @@ signal closed
 const Recording = preload("res://replay/recording.gd")
 const Board = preload("res://maze_view.gd")
 const Maze = preload("res://maze.gd")
-const ORIGIN := Vector2(100, 32)
-const SCALE := 0.68
+const ORIGIN := Vector2(12, 36)
+const SCALE := 0.48
 const COLORS := [Color("#ff565b"), Color("#ff9cc9"), Color("#55dbe1"), Color("#ffa451")]
 var data := Recording.new()
 var board := Board.new()
 var index := 0
 var level := 0
 var dots := {}
-var playing := false
-var play_us := 0.0
+var playback := preload("res://addons/psygodot/replay.gd").new()
+var overlay := preload("res://addons/psygodot/input_overlay.gd").new()
 var start_index := -1
 var note_rows: Array[int] = []
 @onready var timeline: HSlider = $Controls/Timeline
@@ -25,6 +25,9 @@ func _ready() -> void:
 	board.scale = Vector2.ONE * SCALE
 	board.show_behind_parent = true
 	add_child(board)
+	$Devices.add_child(overlay)
+	overlay.bind(playback)
+	$Simulation.toggled.connect(_simulate)
 	for rate in ["0.25×", "0.5×", "1×", "2×"]:
 		transport.get_node("Rate").add_item(rate)
 	transport.get_node("Rate").select(2)
@@ -56,9 +59,31 @@ func open_recording(path: String) -> String:
 	var error := data.load_file(path)
 	if error != "":
 		return error
+	error = playback.load_rows(data.manifest, data.rows)
+	if error != "":
+		return error
+	$Simulation.disabled = not data.manifest.get("metadata", {}).has("replay")
+	$Result.text = "Recorded states" if not $Simulation.disabled else "Legacy log · simulation unavailable"
 	timeline.max_value = data.times[-1]
+	var media_dir := path.get_base_dir()
+	var bench := media_dir.path_join("bench.html")
+	if FileAccess.file_exists(bench):
+		var button := Button.new()
+		button.text = "查看原始录像"
+		transport.add_child(button)
+		button.pressed.connect(func():
+			stop()
+			var event_index := index if data.rows[index].event_type != "frame" else int(data.last_event[index])
+			var anchor := "#" + str(data.rows[event_index].event_id) if event_index >= 0 else ""
+			OS.shell_open("file:///" + ProjectSettings.globalize_path(bench).replace("\\", "/").replace(" ", "%20") + anchor))
+	elif FileAccess.file_exists(media_dir.path_join("media.json")):
+		var media = JSON.parse_string(FileAccess.get_file_as_string(media_dir.path_join("media.json")))
+		if media is Dictionary:
+			message("录像：" + str(media.get("error", media.get("status", ""))))
 	var mode := "轨迹回放" if data.frames.size() else "仅事件 · 无连续轨迹"
 	var integrity := "" if data.manifest.get("recording", {}).get("complete", false) else " · 记录不完整"
+	if data.manifest.get("transport", {}).get("status", "closed") != "closed":
+		integrity += " · 设备连接中断"
 	$Header.text = "%s  ·  %s%s" % [data.manifest.get("participant_label", "anonymous"), mode, integrity]
 	reload_notes()
 	seek(0)
@@ -107,59 +132,70 @@ func save_annotation() -> void:
 func message(text: String) -> void:
 	$Controls/Message.text = text
 
+func _simulate(enabled: bool) -> void:
+	stop()
+	if enabled:
+		var sandbox = load("res://game.gd").new()
+		var issue: String = sandbox.simulate_recording(playback)
+		sandbox.free()
+		if issue:
+			$Simulation.set_pressed_no_signal(false)
+			$Result.text = issue + "\nUsing recorded states"
+		else:
+			$Result.text = "Verified · %d ticks" % playback.frames.size()
+	else:
+		playback.use_recorded()
+		$Result.text = "Recorded states"
+	_present()
+
 func stop() -> void:
-	playing = false
+	playback.pause()
 	transport.get_node("Play").text = "播放"
 
 func toggle() -> void:
-	if playing:
+	if playback.playing:
 		stop()
 	else:
-		if index == data.rows.size() - 1:
-			seek(0)
-		play_us = data.times[index]
-		playing = true
+		playback.play()
 		transport.get_node("Play").text = "暂停"
 
 func step_record(d: int) -> void:
 	stop()
-	if data.frames.is_empty():
-		seek(index + d)
-	else:
-		var pos := data.frames.bsearch(index, d < 0)
-		if d < 0:
-			pos -= 1
-		seek(data.frames[pos] if pos >= 0 and pos < data.frames.size() else (0 if d < 0 else data.rows.size() - 1))
+	playback.step(d)
+	_present()
 
 func _process(delta: float) -> void:
-	if playing:
-		var rate: float = [0.25, 0.5, 1.0, 2.0][transport.get_node("Rate").selected]
-		play_us += delta * rate * 1e6
-		var next := data.times.bsearch(roundi(play_us), false) - 1
-		if next != index:
-			seek(next)
-		if index == data.rows.size() - 1:
+	if playback.playing:
+		playback.speed = [0.25, 0.5, 1.0, 2.0][transport.get_node("Rate").selected]
+		playback.advance(delta)
+		if index != playback.index:
+			_present()
+		if not playback.playing:
 			stop()
 
 func seek(i: int) -> void:
-	index = clampi(i, 0, data.rows.size() - 1)
+	playback.seek_row(i)
+	_present()
+
+func _present() -> void:
+	index = maxi(0, playback.index)
 	timeline.set_value_no_signal(data.times[index])
 	var row := data.rows[index]
 	var event := data.last_event[index]
 	var tag: String = data.rows[event].event_tag if event >= 0 and row.event_tag == "frame_sample" else row.event_tag
-	$Controls/Status.text = "%.3f s   ·   关 %d   ·   %s   ·   %s" % [data.times[index]/1e6, data.levels[index], row.event_id, tag]
-	$Controls/Status.tooltip_text = JSON.stringify(row.payload)
+	$Status.text = "%.3f s   ·   关 %d\n%s   ·   %s" % [data.times[index]/1e6, data.levels[index], row.event_id, tag]
+	$Status.tooltip_text = JSON.stringify(row.payload)
 	var frame := data.last_frame[index]
 	if frame >= 0:
-		var sample: Dictionary = data.rows[frame].payload
+		var sample: Dictionary = playback.state
 		var near := data.nearest_threat(sample)
 		var phase_name: String = ["就位", "游玩", "掉命", "结束", "过关"][int(sample.phase)]
 		var info := "暂停" if sample.paused else phase_name
 		if near:
 			info += "  ·  最近威胁 %s  %.2f 格" % [["红鬼","粉鬼","青鬼","橙鬼"][near[0]], near[1]]
-		$Controls/Observation.text = "%s  ·  显示 %.3f s 的样本" % [info, data.times[frame] / 1e6]
+		$Observation.text = "%s\n显示 %.3f s 的样本" % [info, data.times[frame] / 1e6]
 	else:
-		$Controls/Observation.text = "空心圆显示最近一次行为事件的格位置"
+		$Observation.text = "空心圆显示最近一次行为事件的格位置"
 	if level != data.levels[index]:
 		level = data.levels[index]
 		board.maze = Maze.new(data.layouts[(level - 1) % data.layouts.size()])
@@ -186,7 +222,7 @@ func _draw() -> void:
 		draw_circle(ORIGIN + (Vector2(tile) + Vector2(0.5, 0.5)) * cell, 4 if item or dots[tile] else 1.5, Color.CYAN if item else Color.WHEAT)
 	var frame := data.last_frame[index]
 	if frame >= 0:
-		var p: Dictionary = data.rows[frame].payload
+		var p: Dictionary = playback.state
 		for k in p.ghosts.size():
 			var g: Array = p.ghosts[k]
 			var color: Color = COLORS[k]
