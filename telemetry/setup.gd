@@ -6,7 +6,7 @@ func launch_options() -> PackedStringArray:
 	return OS.get_cmdline_user_args()
 
 func _ready() -> void:
-	game_name = "pacman"
+	game_name = Recorder.GAME_ID
 	defaults = Recorder.MarkerMap.Defaults.data
 	output_folder = Recorder.output_directory()
 	var windows := OS.get_name() == "Windows"

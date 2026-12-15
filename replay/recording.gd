@@ -21,7 +21,7 @@ func load_file(path: String) -> String:
 	if not info or not raw:
 		return "请选择同一目录中有配套会话清单的原始 JSONL。"
 	var header = JSON.parse_string(info.get_as_text())
-	if not header is Dictionary or header.get("game_name") != "pacman" or not header.has("session_id"):
+	if not header is Dictionary or header.get("game_name") != preload("res://telemetry/recorder.gd").GAME_ID or not header.has("session_id"):
 		return "无法识别这份吃豆人会话清单。"
 	if header.session_id != stem.get_file():
 		return "文件名与会话清单中的 session_id 不一致。"

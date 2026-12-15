@@ -20,7 +20,7 @@
 4. 按 **F2** 结束本局并返回主菜单查看保存结果。下一局沿用当前设置。要停止后续采集，请清空 **Sub ID** 或关闭 **Gameplay log**。退出应用后不保留代号或开关状态。
 5. 从 **STUDY TOOLS → Sessions** 选一局，点 **Replay** 回放轨迹、**View log** 查看摘要，或点 **Open files** 打开原始文件目录。
 
-每局在 `output/` 生成 `Pacman_本地日期_时间_代号_短编号.log`，包含记录条数、视频状态和原始文件路径。代号会出现在文件名中，请避免使用真实姓名。`gd_` 目录保留 SDK 和 PsyBridge 的共用会话编号。只有行为日志时，可以回放轨迹，没有视频文件。
+每局在 `output/` 生成 `Pacman Godot_本地日期_时间_代号_短编号.log`，包含记录条数、视频状态和原始文件路径。代号会出现在文件名中，请避免使用真实姓名。`gd_` 目录保留 SDK 和 PsyBridge 的共用会话编号。只有行为日志时，可以回放轨迹，没有视频文件。
 
 ## 设备同步
 
@@ -47,7 +47,7 @@ python -m pip install "../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
-脚本将独立版 PsyBridge 放在游戏旁，通过导出的程序执行 `--headless -- --check-video`，检查输出目录写权限、随包服务和 OBS 授权与空闲状态。失败时不会生成新的 `builds/Pacman-Windows.zip`。直接从 Godot 导出会跳过打包与检查。研究包优先使用运行中的桌面端，也可独立启动随附服务，无需开发机 Python 环境。
+脚本将独立版 PsyBridge 放在游戏旁，通过导出的程序执行 `--headless -- --check-video`，检查输出目录写权限、随包服务和 OBS 授权与空闲状态。失败时不会生成新的 `builds/pacman-godot-Windows.zip`。直接从 Godot 导出会跳过打包与检查。研究包优先使用运行中的桌面端，也可独立启动随附服务，无需开发机 Python 环境。
 
 每台目标电脑都应通过 **Study Tools → Video via OBS → Recheck** 重新检查。还需单独验证实际场景画面与声音。
 
@@ -55,7 +55,7 @@ python build_windows.py
 
 1. 在 **Study** 输入被试代号，从 **Marker output** 选择输出设备。无硬件时可以选择 **Mock markers**。
 2. 打开 **Event markers**，为十类游戏事件设置互不重复的 1–255 整数。241、242、243 留给同步脉冲。**Restore defaults** 恢复默认值，退出游戏后重置。
-3. 在 **Test code** 中输入数字，点 **Send test marker** 发送一次。独立的 `test_pacman_*` 会话只在 Bridge 端保留测试记录，不带被试代号，不录视频。Mock 只模拟发送。LSL 测试时在 15 秒内接入测试流，正式开局时重新连接正式流。
+3. 在 **Test code** 中输入数字，点 **Send test marker** 发送一次。独立的 `test_pacman-godot_*` 会话只在 Bridge 端保留测试记录，不带被试代号，不录视频。Mock 只模拟发送。LSL 测试时在 15 秒内接入测试流，正式开局时重新连接正式流。
 4. **Done → Play** 开始正式采集。默认两段实验在没有掉命或特殊道具的情况下，标记顺序为 **241 → 10 → 11 → 12 → 242**，不含测试码。
 5. 修改过码表的对局会保存专属的 `marker_config.json`、`mapping.json` 和 `events.json`。用会话目录下的文件做 PsySpec 校验和 HED 转换。仓库内的默认码表不会被覆盖。
 

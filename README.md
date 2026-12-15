@@ -52,14 +52,14 @@ python -m pip install "../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
-The script stages the game with a standalone PsyBridge and runs the exported executable with `--headless -- --check-video`. This checks the output folder, starts the bundled helper and requests authenticated OBS status. A failure blocks creation of a new `builds/Pacman-Windows.zip`. A direct Godot export skips packaging and validation. The exported game prefers Desktop and includes a private helper for standalone play.
+The script stages the game with a standalone PsyBridge and runs the exported executable with `--headless -- --check-video`. This checks the output folder, starts the bundled helper and requests authenticated OBS status. A failure blocks creation of a new `builds/pacman-godot-Windows.zip`. A direct Godot export skips packaging and validation. The exported game prefers Desktop and includes a private helper for standalone play.
 
 On each target PC repeat **Study Tools → Video via OBS → Recheck**. A successful probe confirms connectivity and idle status on that machine only. Verify the scene and audio separately.
 
 ## Event markers
 
 1. In **Study**, choose the intended marker output. Open **Event markers** to edit the ten event numbers. Assign unique integers from 1 to 255, excluding the sync codes 241–243. **Restore defaults** resets the table. Changes last until you exit.
-2. Enter a **Test code** and click **Send test marker**. This sends one code in a separate `test_pacman_*` Bridge session without the Sub ID, video or a game recording. Mock simulates the send. Confirm LSL and serial markers on the receiver. For LSL connect to the test stream within 15 seconds, then connect again when the actual session starts.
+2. Enter a **Test code** and click **Send test marker**. This sends one code in a separate `test_pacman-godot_*` Bridge session without the Sub ID, video or a game recording. Mock simulates the send. Confirm LSL and serial markers on the receiver. For LSL connect to the test stream within 15 seconds, then connect again when the actual session starts.
 3. Select **Done → Play**. With the default table, a short two-block run without special pickups or deaths should produce **241 → 10 → 11 → 12 → 242**. The test code is excluded.
 4. Custom sessions include `marker_config.json`, `mapping.json` and `events.json` in the session folder. Use its `marker_config.json` for PsySpec checks and its `mapping.json` for HED conversion. The repository defaults stay unchanged.
 
@@ -79,16 +79,16 @@ For unattended launches the command-line flags select capture explicitly. For be
 
 ## Session files and replay
 
-The list shows participant code, local start time and recording mode. The folder name (for example `gd_sub-S012_pacman_20261215-143020_a081bc267e`) is a stable session ID shared by the SDK, PsyBridge and analysis tools. **Browse** opens a raw JSONL from another location. Keep its manifest alongside it. **Gameplay log** saves events and the movement trace for replay. Video requires OBS recording via PsyBridge.
+The list shows participant code, local start time and recording mode. The folder name (for example `gd_sub-S012_pacman-godot_20261215-143020_a081bc267e`) is a stable session ID shared by the SDK, PsyBridge and analysis tools. **Browse** opens a raw JSONL from another location. Keep its manifest alongside it. **Gameplay log** saves events and the movement trace for replay. Video requires OBS recording via PsyBridge.
 
 | Location | Contents |
 | --- | --- |
-| `output/Pacman_<local_date>_<time>_<sub_id>_<suffix>.log` | Readable summary with event counts, video status and paths to the original files. Use a study code, as it appears in the filename. |
+| `output/Pacman Godot_<local_date>_<time>_<sub_id>_<suffix>.log` | Readable summary with event counts, video status and paths to the original files. Use a study code, as it appears in the filename. |
 | `output/<session_id>/` | PsyGodot raw events, manifest, and marker requests for marker runs. Check `recording.complete`, dropped counts and any `transport.status`. |
-| `output/bridge/<session_id>/` | With the command above, PsyBridge writes `bridge.json` and `markers.jsonl`. Match records by session ID. |
+| `output/bridge/<session_id>/` | PsyBridge writes `bridge.json`, `markers.jsonl` and, when video is enabled, `<session_id>_gameplay.<extension>`. Match records by session ID. |
 | Beside the raw file | Replay saves point and interval annotations in `*_annotations/` and exports `*_features.tsv` keyed by event ID. |
 
-Open **Study Tools → Sessions → Replay**. The keyboard follows the timeline in either direction. **Simulate input** reruns a compatible recording in an isolated instance using its original seed and ordered inputs. **Verified** means the recorded fields agreed on every sampled tick. A mismatch shows the first differing tick and keeps the original timeline. Older sessions still show any available states and directional key events. No video, pairing or device is required for replay.
+Open **Study Tools → Sessions → Replay**. The keyboard follows the timeline in either direction. **Simulate input** reruns a compatible recording in an isolated instance using its original seed and ordered inputs. **Verified** means the recorded fields agreed on every sampled tick. A mismatch shows the first differing tick and keeps the original timeline. Open recordings with the game ID `pacman-godot`. No video, pairing or device is required for replay.
 
 Catalog 1.2.0 keeps `input_raw` and `input_step` in JSONL for replay. They produce no additional EEG markers or HED events. Increment `REPLAY_BUILD` in `telemetry/recorder.gd` for incompatible changes to game rules, input mappings or state fields.
 

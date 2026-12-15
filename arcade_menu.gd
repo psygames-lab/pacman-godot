@@ -210,6 +210,7 @@ func _draw() -> void:
 			draw_circle(Vector2(177, 270 + i * 21), 5 if i == 0 or i == 15 else 2, Color("#ffbe96"))
 	draw_set_transform(Vector2.ZERO)
 	marquee()
+	caption(292, 218, "G O D O T", 18, GOLD)
 	caption(153, 33, "1UP", 16, PINK)
 	caption(153, 56, active if active else "GUEST", 21, TEXT)
 	caption(431, 33, "HIGH SCORE", 16, CYAN)

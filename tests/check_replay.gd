@@ -29,7 +29,7 @@ func run() -> void:
 			"event_type":"frame" if i == 2 else "gameplay", "event_tag":events[i][0], "payload":events[i][1]}))
 	file.close()
 	var mf := FileAccess.open(stem + "_session_manifest.json", FileAccess.WRITE)
-	mf.store_string(JSON.stringify({"game_name":"pacman","session_id":"test","recording":{"complete":true,"written_events":3}}))
+	mf.store_string(JSON.stringify({"game_name":"pacman-godot","session_id":"test","recording":{"complete":true,"written_events":3}}))
 	mf.close()
 	var source_hash := FileAccess.get_sha256(path)
 	var viewer = preload("res://replay/viewer.tscn").instantiate()

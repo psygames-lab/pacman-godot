@@ -290,7 +290,7 @@ func simulate_recording(playback) -> String:
 	return playback.simulate(_reset_replay, _step_replay)
 
 func _reset_replay(profile: Dictionary, build: String) -> Variant:
-	if build != Recorder.REPLAY_BUILD or profile.state_schema != "pacman/2" or profile.input_map != "pacman/1":
+	if build != Recorder.REPLAY_BUILD or profile.state_schema != Recorder.REPLAY_BUILD or profile.input_map != Recorder.INPUT_MAP:
 		return null
 	if not profile.initial_state is Dictionary or profile.initial_state.get("level") != 1 or typeof(profile.seed) not in [TYPE_INT, TYPE_FLOAT]:
 		return null

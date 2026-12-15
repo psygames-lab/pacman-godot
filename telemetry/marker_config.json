@@ -1,7 +1,7 @@
 {
-  "catalog_id": "pacman.default",
+  "catalog_id": "pacman-godot.default",
   "catalog_version": "1.2.0",
-  "game_name": "pacman",
+  "game_name": "pacman-godot",
   "rules": [
     {
       "id": "round_start",

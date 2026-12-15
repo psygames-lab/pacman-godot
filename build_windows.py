@@ -23,12 +23,12 @@ def check_video(exe, log):
 if __name__ == "__main__":
     subprocess.run([sys.executable, GAME / "tests/verify_sdk.py"], check=True)
     with TemporaryDirectory() as temp:
-        stage = Path(temp) / "Pacman"
+        stage = Path(temp) / "pacman-godot"
         stage.mkdir()
-        exe = stage / "Pacman.exe"
+        exe = stage / "pacman-godot.exe"
         subprocess.run([os.getenv("GODOT_PATH", "godot"), "--headless", "--path", GAME,
                         "--export-release", "Windows Desktop", exe], check=True)
         subprocess.run([sys.executable, BRIDGE, stage], check=True)
         check_video(exe, Path(temp) / "check.log")
         shutil.copyfile(GAME / "VIDEO.md", stage / "VIDEO.md")
-        print(shutil.make_archive(str(GAME / "builds" / "Pacman-Windows"), "zip", temp, stage.name))
+        print(shutil.make_archive(str(GAME / "builds" / "pacman-godot-Windows"), "zip", temp, stage.name))

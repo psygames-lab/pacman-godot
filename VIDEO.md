@@ -1,6 +1,6 @@
 # Windows video setup
 
-Extract the whole archive to a writable folder. Keep the PsyBridge folder beside Pacman.exe. A running PsyBridge Desktop is shared automatically. Otherwise Pacman starts its bundled service. Behavior logs work independently.
+Extract the whole archive to a writable folder. Keep the PsyBridge folder beside pacman-godot.exe. A running PsyBridge Desktop is shared automatically. Otherwise Pacman starts its bundled service. Behavior logs work independently.
 
 1. After consent, open **Study Tools**, enter a Sub ID and select **Video via OBS**. Use a single visible Pacman window outside the editor. A test marker or a readiness check never starts recording.
 2. PsyBridge can start the existing portable OBS under %LOCALAPPDATA%/PsyGodotCapture/obs. For standard [OBS Studio](https://obsproject.com/download), open OBS and enable its WebSocket server. PsyBridge reads the local settings. Exit Studio Mode, finish active outputs and mute desktop and microphone inputs. The temporary window source captures game audio.

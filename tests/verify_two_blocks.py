@@ -28,8 +28,12 @@ def run(port=None, custom=False, auto=False):
     result.check_returncode()
     assert "SCRIPT ERROR" not in result.stdout
     sid = next(line.split()[1] for line in result.stdout.splitlines() if line.startswith("CHECK_SESSION "))
-    assert sid.startswith("gd_sub-two-block-QA_pacman_")
+    assert sid.startswith("gd_sub-two-block-QA_pacman-godot_")
     folder = OUTPUT / sid
+    manifest = json.loads((folder / f"{sid}_session_manifest.json").read_text("utf8"))
+    assert manifest["game_name"] == manifest["study_id"] == "pacman-godot"
+    assert manifest["metadata"]["event_catalog"]["id"] == "pacman-godot.default"
+    assert manifest["metadata"]["replay"]["state_schema"] == manifest["build_version"] == "pacman-godot/2"
     rules = folder / "marker_config.json" if custom else GAME / "telemetry/marker_config.json"
     verify = [sys.executable, str(LAB / "psyspec/check.py"), str(folder),
               "--rules", str(rules)]
@@ -38,7 +42,7 @@ def run(port=None, custom=False, auto=False):
     checked = json.loads(subprocess.check_output(verify))
     print(checked)
     rows = [json.loads(line) for line in (folder / f"{sid}_raw_events.jsonl").read_text("utf8").splitlines()]
-    assert any(sid in log.read_text("utf8") for log in OUTPUT.glob("Pacman_*_two-block-QA_*.log"))
+    assert any(sid in log.read_text("utf8") for log in OUTPUT.glob("Pacman Godot_*_two-block-QA_*.log"))
     assert [r["event_tag"] for r in rows if r["event_type"] == "block"] == [
         "block_start", "block_end", "break_start", "break_end", "block_start", "block_end"]
     assert [r["block_index"] for r in rows if r["event_tag"] == "pellet"] == [1, 1, 1, 2, 2, 2]
@@ -58,9 +62,9 @@ def run(port=None, custom=False, auto=False):
 if __name__ == "__main__":
     subprocess.run([sys.executable, GAME / "tests/verify_sdk.py"], check=True)
     run()
-    before = set(BRIDGE.glob("test_pacman_*"))
+    before = set(BRIDGE.glob("test_pacman-godot_*"))
     run(auto=True)
-    test, = set(BRIDGE.glob("test_pacman_*")) - before
+    test, = set(BRIDGE.glob("test_pacman-godot_*")) - before
     assert not (OUTPUT / test.name).exists()
     service = subprocess.Popen(
         [sys.executable, "-m", "psybridge", "--driver", "mock", "--port", "0", "--output", str(BRIDGE)],
@@ -69,9 +73,9 @@ if __name__ == "__main__":
         endpoint = service.stdout.readline().split()[0]
         port = endpoint.split(":")[-1].split("/")[0]
         run(port)
-        before = set(BRIDGE.glob("test_pacman_*"))
+        before = set(BRIDGE.glob("test_pacman-godot_*"))
         run(port, custom=True)
-        test, = set(BRIDGE.glob("test_pacman_*")) - before
+        test, = set(BRIDGE.glob("test_pacman-godot_*")) - before
         log = [json.loads(line) for line in (test / "markers.jsonl").read_text("utf8").splitlines()]
         assert [row["body"]["code"] for row in log if row["type"] == "marker.request"] == [88]
         assert not (OUTPUT / test.name).exists()

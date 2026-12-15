@@ -1,7 +1,7 @@
 {
-  "catalog_id": "pacman.default",
+  "catalog_id": "pacman-godot.default",
   "catalog_version": "1.2.0",
-  "game_name": "pacman",
+  "game_name": "pacman-godot",
   "mapping_version": "1.2.0",
   "raw_schema_version": "0.2.0",
   "hed_schema_version": "8.3.0",
