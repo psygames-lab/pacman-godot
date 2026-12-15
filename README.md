@@ -68,18 +68,18 @@ On each target PC repeat **Study Tools → Video via OBS → Recheck**. A succes
 | Setup selection | External Bridge options | What to check |
 | --- | --- | --- |
 | Mock markers | `--driver mock` | Inspect requests and receipts locally. |
-| LSL | `--driver lsl` | Connect a receiver to the PsyGames marker stream within 15 seconds of starting. The source ID is the session ID. |
+| LSL | `--driver lsl` | Connect a receiver to the PsyGames marker stream within 15 seconds of starting. Use the random source ID in `bridge.json` under `lsl_source_id`. |
 | Serial loopback | `--driver loop` | Test the serial path in software. |
 | Serial | `--driver serial --serial-port COM3` | Substitute your port and verify codes at the receiver. |
 | Video via OBS, no markers | `--obs` | Configure the scene and WebSocket in a running OBS instance. Set `PSY_OBS_PASSWORD` in the Bridge environment if needed. |
 
-Automatic mode enables OBS support when you select video. For an external service, add `--obs` to its launch command. Successful video capture produces `output/bridge/<session_id>/gameplay.*`. Choose **Video folder** in Study Tools to open the matching Bridge folder. Check custom Bridge output locations separately. Bridge manages OBS. The old per-game capture helper, `bench.html` and `media.json` are no longer generated. A lost Bridge connection stops play and returns to setup. Review the interrupted session before using its data.
+Automatic mode enables OBS support when you select video. For an external service, add `--obs` to its launch command. Successful video capture produces `output/bridge/<session_id>/<session_id>_gameplay.*`. Choose **Video folder** in Study Tools to open the matching Bridge folder. Check custom Bridge output locations separately. Bridge manages OBS. The old per-game capture helper, `bench.html` and `media.json` are no longer generated. A lost Bridge connection stops play and returns to setup. Review the interrupted session before using its data.
 
 For unattended launches the command-line flags select capture explicitly. For behavior recording use `godot --path . -- --psygodot --participant=P001 --study-blocks`. Add `--driver=mock` with a paired Bridge, or use `--obs` alone for OBS only. Other options include `--port=18761` and `--output-dir=pilot`. Relative output paths start at the project folder or the exported executable's folder.
 
 ## Session files and replay
 
-The list shows participant code, local start time and recording mode. The folder name beginning with `gd_` is a stable session ID shared by the SDK, PsyBridge and analysis tools. **Browse** opens a raw JSONL from another location. Keep its manifest alongside it. **Gameplay log** saves events and the movement trace for replay. Video requires OBS recording via PsyBridge.
+The list shows participant code, local start time and recording mode. The folder name (for example `gd_sub-S012_pacman_20261215-143020_a081bc267e`) is a stable session ID shared by the SDK, PsyBridge and analysis tools. **Browse** opens a raw JSONL from another location. Keep its manifest alongside it. **Gameplay log** saves events and the movement trace for replay. Video requires OBS recording via PsyBridge.
 
 | Location | Contents |
 | --- | --- |
@@ -118,6 +118,7 @@ Use the environment above. Set `GODOT_PATH` for the Python test if `godot` is ou
 godot --headless --path . --script tests/check_game.gd
 godot --headless --path . --script tests/check_replay.gd
 godot --headless --path . --script tests/check_startup.gd -- --output-dir=user://startup_tests
+python tests/verify_sdk.py
 python tests/verify_two_blocks.py
 python ../../../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
 ```

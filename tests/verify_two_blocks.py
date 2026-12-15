@@ -28,6 +28,7 @@ def run(port=None, custom=False, auto=False):
     result.check_returncode()
     assert "SCRIPT ERROR" not in result.stdout
     sid = next(line.split()[1] for line in result.stdout.splitlines() if line.startswith("CHECK_SESSION "))
+    assert sid.startswith("gd_sub-two-block-QA_pacman_")
     folder = OUTPUT / sid
     rules = folder / "marker_config.json" if custom else GAME / "telemetry/marker_config.json"
     verify = [sys.executable, str(LAB / "psyspec/check.py"), str(folder),
@@ -55,6 +56,7 @@ def run(port=None, custom=False, auto=False):
 
 
 if __name__ == "__main__":
+    subprocess.run([sys.executable, GAME / "tests/verify_sdk.py"], check=True)
     run()
     before = set(BRIDGE.glob("test_pacman_*"))
     run(auto=True)

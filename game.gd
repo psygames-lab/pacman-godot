@@ -712,7 +712,10 @@ func _draw() -> void:
 	if player == null:
 		return
 	if not changing_session and recorder != null and recorder.session_active:
-		label(Vector2(12, 34), "REC" if recorder.equipment.get("record", false) else "LOG", 18, Color("#ff6998"), true)
+		var badge := "REC" if recorder.equipment.get("record", false) else "LOG"
+		if recorder.capture_warning:
+			badge = "LOG ERROR" if recorder.capture_warning == "write_failed" else "DATA LOSS"
+		label(Vector2(12, 34), badge, 18, Color("#ff6998"), true)
 	elif recorder == null and $Arcade.active != "":
 		label(Vector2(12, 34), $Arcade.active, 18, Color("#54f5ff"), true)
 	else:

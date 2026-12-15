@@ -1,7 +1,7 @@
 extends "res://addons/psygodot/study_session.gd"
 
 const MarkerMap = preload("res://telemetry/marker_map.gd")
-const SDK_REVISION = "study-tools-desktop-1"
+const SDK_REVISION = "sha256:c3848d3941837dfca75e10d41f09cc935c7f0d0689a1491811c98bcf65bfe4f6"
 const REPLAY_BUILD = "pacman-replay-1"
 
 static func output_directory() -> String:

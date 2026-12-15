@@ -61,9 +61,9 @@ python build_windows.py
 
 ### 设备选项
 
-- 选择 **LSL**，开始录制后在 15 秒内接入 PsyGames 标记流，源 ID 为本次会话 ID。
+- 选择 **LSL**，开始录制后在 15 秒内接入 PsyGames 标记流，随机源 ID 见 `bridge.json` 的 `lsl_source_id`。
 - 选择 **Serial loopback** 使用软件回环。选择 **Serial** 时输入设备端口，例如 `COM3`。自动检查只确认端口存在，实际收码请在接收端核对。
-- 在 OBS 中配置场景并开启 WebSocket，按需为服务设置 `PSY_OBS_PASSWORD`。在游戏中打开 **Video via OBS**。手动启动外部服务时需要追加 `--obs`。录像成功后文件位于 `output/bridge/<session_id>/gameplay.*`。可点 **Video folder** 打开对应目录。自定义 Bridge 输出目录时请到对应目录查看。新会话由 PsyBridge 管理录像，不再生成旧版 `bench.html` 和 `media.json`。
+- 在 OBS 中配置场景并开启 WebSocket，按需为服务设置 `PSY_OBS_PASSWORD`。在游戏中打开 **Video via OBS**。手动启动外部服务时需要追加 `--obs`。录像成功后文件位于 `output/bridge/<session_id>/<session_id>_gameplay.*`。可点 **Video folder** 打开对应目录。自定义 Bridge 输出目录时请到对应目录查看。新会话由 PsyBridge 管理录像，不再生成旧版 `bench.html` 和 `media.json`。
 - 自动开始纯行为采集可用 `godot --path . -- --psygodot --participant=P001 --study-blocks`。配对后可追加 `--driver=mock`。用 `--output-dir=pilot` 修改保存目录，相对路径以工程或导出的可执行文件所在目录为准。
 
 每局默认写入 `output/<session_id>/`。检查清单中的 `recording.complete`、丢弃计数和设备模式下的 `transport.status`。按上面的命令启动服务时，同一局的 `bridge.json` 和 `markers.jsonl` 位于 `output/bridge/<session_id>/`。若设备连接中断，游戏会停止并返回研究工具。保留的轨迹可用于排查。

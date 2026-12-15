@@ -20,6 +20,7 @@ def check_video(exe, log):
 
 
 if __name__ == "__main__":
+    subprocess.run([sys.executable, GAME / "tests/verify_sdk.py"], check=True)
     with TemporaryDirectory() as temp:
         stage = Path(temp) / "Pacman"
         stage.mkdir()
