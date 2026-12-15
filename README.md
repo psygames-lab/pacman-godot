@@ -1,4 +1,4 @@
-# Pacman
+# Pacman · Godot
 
 [简体中文](README.zh-CN.md) · [Godot project](project.godot) · [Event catalog](telemetry/event_catalog.json) · [SDK version](addons/psygodot/UPSTREAM.md)
 
@@ -28,12 +28,12 @@ The first movement or start key opens block 1. During the break, the clock and f
 
 ## Connect PsyBridge
 
-The commands below assume this checkout lives at `godotgames/games/pacman` with `psybridge`, `psyspec` and `psygodot` beside `godotgames`. For a standalone clone, use `git clone https://github.com/psygames-lab/pacman.git godotgames/games/pacman` from the lab workspace. Ordinary play and behavior capture work from any folder.
+Clone with `git clone https://github.com/psygames-lab/pacman-godot.git` beside `psybridge`, `psyspec` and `psygodot`. Run the commands below from `pacman-godot`. Ordinary play and behavior capture work from any folder.
 
 **Gameplay log** works directly in Godot. For device support, install PsyBridge once with Python 3.11+ from the game folder.
 
 ```sh
-python -m pip install -e "../../../psybridge[devices]" -r ../../../psyspec/requirements.txt
+python -m pip install -e "../psybridge[devices]" -r ../psyspec/requirements.txt
 ```
 
 Press **F5**, open **Study Tools** and enter a Sub ID. Select **Mock markers** to try the entire marker path without equipment. Turning on video or selecting a marker output reuses PsyBridge Desktop on Windows or starts a private local service. For a private development service, Godot uses `PSYBRIDGE_PYTHON` if set, then the workspace's `.local/fwenv` interpreter if available, then system Python. Use an absolute interpreter path for a separate virtual environment.
@@ -48,7 +48,7 @@ Press **F5**, open **Study Tools** and enter a Sub ID. Select **Mock markers** t
 See [video setup](VIDEO.md) for target machines. Build from this folder with the sibling PsyBridge checkout, Godot 4.6.2 Windows export templates and a fresh Python 3.11+ virtual environment. Set `GODOT_PATH` if Godot is outside PATH.
 
 ```powershell
-python -m pip install "../../../psybridge[devices]" "pyinstaller>=6,<7"
+python -m pip install "../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
@@ -120,17 +120,17 @@ godot --headless --path . --script tests/check_replay.gd
 godot --headless --path . --script tests/check_startup.gd -- --output-dir=user://startup_tests
 python tests/verify_sdk.py
 python tests/verify_two_blocks.py
-python ../../../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
+python ../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
 ```
 
 To export a session, replace `<session_id>` below. Choose a fresh export directory on each run. The resulting `events.tsv` and HED sidecar `events.json` use the game session origin. Align that origin with the EEG recording before combining timelines.
 
 ```powershell
-python -m pip install -r ../../../psygodot/analysis/requirements.txt
+python -m pip install -r ../psygodot/analysis/requirements.txt
 $session = Get-Item "./output/<session_id>"
 $raw = (Get-ChildItem $session.FullName -Filter '*_raw_events.jsonl').FullName
 $manifest = (Get-ChildItem $session.FullName -Filter '*_session_manifest.json').FullName
-python ../../../psygodot/analysis/validate_events.py $raw --manifest $manifest
+python ../psygodot/analysis/validate_events.py $raw --manifest $manifest
 $mapping = if (Test-Path "$session/mapping.json") { "$session/mapping.json" } else { "analysis/hed/mapping.json" }
-python ../../../psygodot/analysis/convert_hed.py $raw --manifest $manifest --mapping $mapping --output "$session/hed"
+python ../psygodot/analysis/convert_hed.py $raw --manifest $manifest --mapping $mapping --output "$session/hed"
 ```

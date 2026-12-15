@@ -1,4 +1,4 @@
-# Pacman · 吃豆人
+# Pacman · Godot · 吃豆人
 
 [English](README.md) · [Godot 工程](project.godot) · [事件目录](telemetry/event_catalog.json) · [SDK 版本](addons/psygodot/UPSTREAM.md)
 
@@ -24,12 +24,12 @@
 
 ## 设备同步
 
-以下命令按 `godotgames/games/pacman` 目录编写，`psybridge`、`psyspec`、`psygodot` 与 `godotgames` 同级。单独克隆时可在工作区运行 `git clone https://github.com/psygames-lab/pacman.git godotgames/games/pacman`。普通游戏和纯行为采集可在任意目录运行。
+在工作区运行 `git clone https://github.com/psygames-lab/pacman-godot.git`，把 `pacman-godot` 与 `psybridge`、`psyspec` 和 `psygodot` 放在同一级目录。以下命令在 `pacman-godot` 中执行。普通游戏和纯行为采集可在任意目录运行。
 
 纯行为采集只需 Godot。使用设备时，在游戏目录用 Python 3.11 以上版本安装一次依赖。
 
 ```sh
-python -m pip install -e "../../../psybridge[devices]" -r ../../../psyspec/requirements.txt
+python -m pip install -e "../psybridge[devices]" -r ../psyspec/requirements.txt
 ```
 
 按 **F5**，打开 **Study Tools** 并输入 Sub ID。选择 **Mock markers** 就能在没有硬件的情况下验证标记流程。开启录像或选择打标方式会优先复用运行中的 PsyBridge Desktop。未运行时，导出版启动随包服务，开发版依次查找 `PSYBRIDGE_PYTHON` 指定的解释器、工作区 `.local/fwenv` 和系统 Python。使用独立环境时可指定解释器绝对路径。
@@ -43,7 +43,7 @@ python -m pip install -e "../../../psybridge[devices]" -r ../../../psyspec/requi
 目标电脑参见[视频设置](VIDEO.md)。在本目录使用全新的 Python 3.11+ 虚拟环境、同级 PsyBridge 源码和 Godot 4.6.2 Windows 导出模板。若 Godot 未加入 PATH，请设置 `GODOT_PATH`。
 
 ```powershell
-python -m pip install "../../../psybridge[devices]" "pyinstaller>=6,<7"
+python -m pip install "../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
@@ -129,19 +129,19 @@ godot --headless --path . --script tests/check_game.gd
 godot --headless --path . --script tests/check_replay.gd
 godot --headless --path . --script tests/check_startup.gd -- --output-dir=user://startup_tests
 python tests/verify_two_blocks.py
-python ../../../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
+python ../psygodot/analysis/generate_catalog.py telemetry/event_catalog.json --markers telemetry/marker_config.json --hed-dir analysis/hed --check
 ```
 
 最后两条命令检查纯行为与 Mock 两段实验、PsySpec 格式、休息轨迹、回放、标记顺序和码表一致性。若 Godot 不在 PATH 中，给 Python 测试设置 `GODOT_PATH`。HED 转换时，将下方的 `<session_id>` 换成实际会话目录名，每次使用新的导出目录。
 
 ```powershell
-python -m pip install -r ../../../psygodot/analysis/requirements.txt
+python -m pip install -r ../psygodot/analysis/requirements.txt
 $session = Get-Item "./output/<session_id>"
 $raw = (Get-ChildItem $session.FullName -Filter '*_raw_events.jsonl').FullName
 $manifest = (Get-ChildItem $session.FullName -Filter '*_session_manifest.json').FullName
-python ../../../psygodot/analysis/validate_events.py $raw --manifest $manifest
+python ../psygodot/analysis/validate_events.py $raw --manifest $manifest
 $mapping = if (Test-Path "$session/mapping.json") { "$session/mapping.json" } else { "analysis/hed/mapping.json" }
-python ../../../psygodot/analysis/convert_hed.py $raw --manifest $manifest --mapping $mapping --output "$session/hed"
+python ../psygodot/analysis/convert_hed.py $raw --manifest $manifest --mapping $mapping --output "$session/hed"
 ```
 
 导出的 `events.tsv` 以游戏会话起点计时，配套 `events.json` 包含 HED 注释。与 EEG 合并前需换算到该次 EEG 记录的时间轴。

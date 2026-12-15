@@ -7,7 +7,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 GAME = Path(__file__).resolve().parent
-BRIDGE = GAME.parents[2] / "psybridge" / "build_windows.py"
+LAB = GAME.parents[2] if GAME.parent.name == "games" and GAME.parent.parent.name == "godotgames" else GAME.parent
+BRIDGE = LAB / "psybridge" / "build_windows.py"
 
 
 def check_video(exe, log):

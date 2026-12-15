@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 GAME = Path(__file__).resolve().parents[1]
-LAB = GAME.parents[2]
+LAB = GAME.parents[2] if GAME.parent.name == "games" and GAME.parent.parent.name == "godotgames" else GAME.parent
 OUTPUT = GAME / "output"
 BRIDGE = OUTPUT / "bridge"
 TOKEN = secrets.token_urlsafe(16)

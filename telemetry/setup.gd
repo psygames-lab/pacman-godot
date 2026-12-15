@@ -10,7 +10,8 @@ func _ready() -> void:
 	defaults = Recorder.MarkerMap.Defaults.data
 	output_folder = Recorder.output_directory()
 	var windows := OS.get_name() == "Windows"
-	var local := ProjectSettings.globalize_path("res://../../../.local/fwenv/").path_join("Scripts/python.exe" if windows else "bin/python")
+	var base := "res://../../../" if ProjectSettings.globalize_path("res://").contains("/godotgames/games/") else "res://../"
+	var local := ProjectSettings.globalize_path(base + ".local/fwenv/").path_join("Scripts/python.exe" if windows else "bin/python")
 	if not OS.has_feature("template") and FileAccess.file_exists(local):
 		controller.python_path = local
 	super()
