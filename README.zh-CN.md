@@ -32,9 +32,9 @@
 python -m pip install -e "../../../psybridge[devices]" -r ../../../psyspec/requirements.txt
 ```
 
-按 **F5**，打开 **Study Tools** 并输入 Sub ID。选择 **Mock markers** 就能在没有硬件的情况下验证标记流程。开启录像或选择打标方式会自动启动本机 PsyBridge 并检查状态。程序依次查找 `PSYBRIDGE_PYTHON` 指定的解释器、工作区 `.local/fwenv` 和系统 Python。使用独立环境时可指定解释器绝对路径。
+按 **F5**，打开 **Study Tools** 并输入 Sub ID。选择 **Mock markers** 就能在没有硬件的情况下验证标记流程。开启录像或选择打标方式会优先复用运行中的 PsyBridge Desktop。未运行时，导出版启动随包服务，开发版依次查找 `PSYBRIDGE_PYTHON` 指定的解释器、工作区 `.local/fwenv` 和系统 Python。使用独立环境时可指定解释器绝对路径。
 
-- **Video via OBS** 会检查 OBS 录制状态。Windows 托管模式可自动启动 `%LOCALAPPDATA%/PsyGodotCapture/obs` 下已有的便携版 OBS，读取它已启用的 WebSocket 配置。使用常规安装版时请先启动 OBS 并开启 WebSocket，如有密码，在启动 Godot 前设置 `PSY_OBS_PASSWORD`。连接库 `obsws-python` 需安装在 Bridge 使用的虚拟环境中，隔离模式不加载用户级依赖。排除故障后点 **Recheck**。
+- **Video via OBS** 会检查独立的游戏窗口。已有便携版 OBS 可自动启动，使用常规版时请先启动 OBS 并开启 WebSocket。关闭工作室模式，停止其他输出，静音全局麦克风和桌面音频。临时场景会采集游戏窗口和游戏音频，结束后恢复原场景。
 - **Done** 保存配置，**Play** 开始采集。准备时按 **F2** 或 **Esc** 取消。**Behavior only** 保留被试代号和行为日志，同时关闭录像、打标和游戏启动的服务。
 - 仅在自行启动本机服务时选择 **Advanced → Use external PsyBridge**，输入端口和服务提供的访问密钥。退出游戏不会停止外部服务。原有 [run_lab.py](run_lab.py) 仍可自动传入端口和密钥。
 
@@ -47,7 +47,7 @@ python -m pip install "../../../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
-脚本将独立版 PsyBridge 放在游戏旁，通过导出的程序执行 `--headless -- --check-video`，检查输出目录写权限、随包服务和 OBS 授权与空闲状态。失败时不会生成新的 `builds/Pacman-Windows.zip`。直接从 Godot 导出会跳过打包与检查。研究包固定使用随附服务，无需开发机 Python 环境。
+脚本将独立版 PsyBridge 放在游戏旁，通过导出的程序执行 `--headless -- --check-video`，检查输出目录写权限、随包服务和 OBS 授权与空闲状态。失败时不会生成新的 `builds/Pacman-Windows.zip`。直接从 Godot 导出会跳过打包与检查。研究包优先使用运行中的桌面端，也可独立启动随附服务，无需开发机 Python 环境。
 
 每台目标电脑都应通过 **Study Tools → Video via OBS → Recheck** 重新检查。还需单独验证实际场景画面与声音。
 

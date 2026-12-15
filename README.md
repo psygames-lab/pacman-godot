@@ -36,9 +36,9 @@ The commands below assume this checkout lives at `godotgames/games/pacman` with 
 python -m pip install -e "../../../psybridge[devices]" -r ../../../psyspec/requirements.txt
 ```
 
-Press **F5**, open **Study Tools** and enter a Sub ID. Select **Mock markers** to try the entire marker path without equipment. Turning on video or selecting a marker output starts a private local PsyBridge and checks readiness. Godot uses `PSYBRIDGE_PYTHON` if set, then the workspace's `.local/fwenv` interpreter if available, then system Python. Use an absolute interpreter path for a separate virtual environment.
+Press **F5**, open **Study Tools** and enter a Sub ID. Select **Mock markers** to try the entire marker path without equipment. Turning on video or selecting a marker output reuses PsyBridge Desktop on Windows or starts a private local service. For a private development service, Godot uses `PSYBRIDGE_PYTHON` if set, then the workspace's `.local/fwenv` interpreter if available, then system Python. Use an absolute interpreter path for a separate virtual environment.
 
-- **Video via OBS** queries OBS recording status. On Windows the managed service can launch the existing portable OBS in `%LOCALAPPDATA%/PsyGodotCapture/obs` and read its enabled WebSocket configuration locally. For a standard installation, start OBS, enable WebSocket and set `PSY_OBS_PASSWORD` before launching Godot if needed. Install `obsws-python` in the actual Bridge virtual environment. Python isolated mode ignores per-user packages. Click **Recheck** after correcting a problem.
+- **Video via OBS** checks the game window and creates a temporary OBS scene during capture. See [video setup](VIDEO.md) for automatic discovery, audio and output checks.
 - **Serial** requires an explicit port, for example `COM3`. The check verifies that the port is listed. Verify physical receipt separately.
 - **Done** applies settings. **Play** starts the session. **F2** or **Esc** cancels preparation. **Behavior only** retains the Sub ID and log, disables video and markers and stops a game-managed service.
 - **Advanced → Use external PsyBridge** is for an existing local service. Enter its loopback port and access key, then **Recheck**. This service remains under operator control. [run_lab.py](run_lab.py) still works and supplies its own port and temporary credentials automatically.
@@ -52,7 +52,7 @@ python -m pip install "../../../psybridge[devices]" "pyinstaller>=6,<7"
 python build_windows.py
 ```
 
-The script stages the game with a standalone PsyBridge and runs the exported executable with `--headless -- --check-video`. This checks the output folder, starts the bundled helper and requests authenticated OBS status. A failure blocks creation of a new `builds/Pacman-Windows.zip`. A direct Godot export skips packaging and validation. The release uses the bundled helper even if a development interpreter exists.
+The script stages the game with a standalone PsyBridge and runs the exported executable with `--headless -- --check-video`. This checks the output folder, starts the bundled helper and requests authenticated OBS status. A failure blocks creation of a new `builds/Pacman-Windows.zip`. A direct Godot export skips packaging and validation. The exported game prefers Desktop and includes a private helper for standalone play.
 
 On each target PC repeat **Study Tools → Video via OBS → Recheck**. A successful probe confirms connectivity and idle status on that machine only. Verify the scene and audio separately.
 

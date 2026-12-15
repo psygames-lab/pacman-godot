@@ -1,10 +1,10 @@
-# Video setup for Windows
+# Windows video setup
 
-Extract the entire archive into a writable folder. Keep `PsyBridge` beside `Pacman.exe`. The package includes the Bridge runtime. Playing and logging behavior work without OBS.
+Extract the whole archive to a writable folder. Keep the PsyBridge folder beside Pacman.exe. A running PsyBridge Desktop is shared automatically. Otherwise Pacman starts its bundled service. Behavior logs work independently.
 
-1. Open **Study Tools**, enter a Sub ID and enable **Video via OBS**. PsyBridge can start an existing PsyGodot portable OBS automatically.
-2. If OBS is unreachable, [install OBS Studio](https://obsproject.com/download) if needed. Start OBS and enable its WebSocket server on port 4455. For password authentication, supply `PSY_OBS_PASSWORD` in the game's environment before launching it. Keep credentials private.
-3. Click **Recheck**. **OBS ready** means the service can query OBS and OBS is idle. Check the game source and audio in the OBS preview. Only start a trial with consent.
-4. **Done** applies settings. **Play** starts capture. **F2** ends the session. Before collecting data, inspect a short trial in **Sessions → Video folder** for video and sound.
+1. After consent, open **Study Tools**, enter a Sub ID and select **Video via OBS**. Use a single visible Pacman window outside the editor. A test marker or a readiness check never starts recording.
+2. PsyBridge can start the existing portable OBS under %LOCALAPPDATA%/PsyGodotCapture/obs. For standard [OBS Studio](https://obsproject.com/download), open OBS and enable its WebSocket server. PsyBridge reads the local settings. Exit Studio Mode, finish active outputs and mute desktop and microphone inputs. The temporary window source captures game audio.
+3. **Recheck** confirms the game window. **Done** returns to the arcade. **Play** starts capture. **F2** finishes the session and restores the previous OBS scene. Check the video and sound in **Study Tools → Sessions → Video folder** before a study.
+4. For a hardware-free test choose **Mock markers**. If you use **Advanced → Use external PsyBridge**, the operator controls the port, key and current OBS scene.
 
-To check without starting a session, run `.\PsyBridge\PsyBridge.exe --check-obs` in PowerShell. The command exits with code 0 when OBS is ready. A failed check leaves other recordings untouched.
+The bundled command `.\PsyBridge\PsyBridge.exe --check-obs` checks the OBS connection and recording status only. A headless check cannot verify a game window.
